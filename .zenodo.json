@@ -1,0 +1,19 @@
+{
+  "title": "Erdős Problem #41 (Lower Density of Infinite B3 Sequences): Verified Partial Upper Bound (< 22771/20000 = 1.13855), Dual Rational Certificates, and Lean 4 Kernels",
+  "description": "Zero-dependency pure Python 3 exact rational certificates and Lean 4 (Mathlib4, zero sorry) formalizations for canonical Erdős Problem #41 (multiset B3 sequences): (1) Unconditional upper bound liminf_{N->infty} |A cap [1,N]| / N^(1/3) <= (3/F)^(1/3) < 22771/20000 = 1.13855 (F = 20329/10000) via coupled random-anchor inverse-moment surplus, dual inner/outer harmonic deficit pooling, and asymmetric signed harmonic budget (lambda = 19/250) with exact-sign tail, verified by two independent zero-argument rational checkers; (2) Independent lightweight pooled-reverse fallback bound < 22955201/20000000 = 1.14776005; (3) Quantitative dyadic energy-plateau template deterioration, hereditary digit-bias Riesz exclusion, and harmonic rank-law regularity theorems.",
+  "upload_type": "software",
+  "license": "Apache-2.0",
+  "creators": [
+    {
+      "name": "Italiano, Fabio"
+    }
+  ],
+  "keywords": [
+    "Erdos Problem 41",
+    "B3 sequences",
+    "Sidon sets",
+    "additive combinatorics",
+    "exact rational verification",
+    "Lean 4"
+  ]
+}
