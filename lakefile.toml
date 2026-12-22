@@ -1,0 +1,17 @@
+name = "Erdos41PartialBounds"
+version = "1.1.0"
+keywords = ["math"]
+defaultTargets = ["Erdos41Lean"]
+
+[leanOptions]
+pp.unicode.fun = true
+
+[[require]]
+name = "mathlib"
+scope = "leanprover-community"
+rev = "v4.37.1"
+
+[[lean_lib]]
+name = "Erdos41Lean"
+srcDir = "lean"
+roots = ["SignedBudget", "DiscreteEnergyPlateau", "CantorGeometry"]

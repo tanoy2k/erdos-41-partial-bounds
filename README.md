@@ -6,6 +6,8 @@ This repository contains **zero-dependency, pure Python 3** exact rational certi
 > $$\liminf_{N \to \infty} \frac{|A \cap \{1, \dots, N\}|}{N^{1/3}} = 0\text{?}$$
 
 > **Epistemic scope:** Canonical Erdős Problem #41 (\$500 prize) remains **OPEN**. A positive upper bound on the $\liminf$ neither proves $\liminf = 0$ nor supplies an infinite counterexample; all claims below are strictly scoped to their stated quantitative bounds, structural classes, and kernel-checked finite lemmas.
+>
+> **External-Referee Audit Bridge (`v1.1.0` / Review `5ufbkv`):** See **[`AUDIT_BRIDGE.md`](AUDIT_BRIDGE.md)** for the complete **1-to-1 Certificate-to-Inequality Mapping Table** (tracing the analytic chain from $\liminf$, finite-$M$ Fubini coupling, two-chart Jensen bounds, and 441-box deficit pooling down to `verify_certificate.py` and $F Q^3 > 3$) plus pinned **Lean 4 (`v4.37.1`)** one-command build configs (`lean-toolchain`, `lakefile.toml`, `lake-manifest.json`).
 
 ---
 
@@ -30,8 +32,27 @@ python3 verify_all.py
 
 This authenticates all files in `SHA256SUMS.txt`, runs both independent zero-argument checkers for the `1.13855` theorem (`verify_certificate.py` and `audit_certificate.py`), runs negative tamper controls on temporary witness copies, and executes all fallback and structural verifiers (`pooled_reverse_verify.py`, `pooled_reverse_audit.py`, `verify_template_exclusion.py`, `verify_digit_normality.py`, `rank_law_verify.py`, `affine_scarcity_verify.py`).
 
-### Optional Lean 4 Kernel Replay (`Mathlib4` v4.37.x)
-The directory `lean/` provides three standalone zero-`sorry`, zero-`native_decide` Lean 4 files using only standard axioms (`propext`, `Classical.choice`, `Quot.sound`):
+### Reproducible Lean 4 Kernel Build (`leanprover/lean4:v4.37.1` + `Mathlib4 v4.37.1`)
+
+The repository root includes `lean-toolchain` (`leanprover/lean4:v4.37.1`), `lakefile.toml` (`pp.unicode.fun = true`, default target `Erdos41Lean`), and `lake-manifest.json` (`mathlib` pinned to `v4.37.1` / `58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`). With [`elan`](https://github.com/leanprover/elan) installed, download precompiled Mathlib `.olean` cache and build all three Lean 4 files in two commands (no extra flags needed):
+
+```bash
+lake exe cache get
+lake build
+```
+
+Or run individual files / combined Python + Lean verification:
+
+```bash
+# Single-file cold kernel check (0 sorry, 0 native_decide, standard axioms only):
+lake env lean lean/SignedBudget.lean
+lake env lean lean/DiscreteEnergyPlateau.lean
+lake env lean lean/CantorGeometry.lean
+
+# Unified Python 3 + Lean 4 check:
+python3 verify_all.py --with-lean
+```
+
 - `lean/SignedBudget.lean`: formalizes finite positive and asymmetric signed harmonic packing (`signed_harmonic_packing`: $\sum_{a \in s} P_\lambda(f(a)) \le H_p + \lambda H_n$).
 - `lean/DiscreteEnergyPlateau.lean`: formalizes the finite plateau correlation inequality and integer cell-overlap bridge (`DiscreteEnergyPlateau.finite_plateau_correlation`, `DiscreteEnergyPlateau.cell_overlap_output`).
 - `lean/CantorGeometry.lean`: formalizes all eight dyadic shell separation and nonresonance lemmas for the continuum packing countermodel (`proofs/` reference).

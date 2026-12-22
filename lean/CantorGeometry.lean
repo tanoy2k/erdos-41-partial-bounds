@@ -90,7 +90,7 @@ theorem nonresonance {s y x : ℝ} {i j k : ℤ} (hsy : s ≤ y)
     have hy0 := hy.1
     linarith [hp j]
   · obtain ⟨m, hm⟩ := hdigit hkj.symm hlt
-    convert same_shell_gap_nonresonance hs hm using 1 <;> ring_nf
+    convert same_shell_gap_nonresonance hs hm using 1; ring_nf
   · have ho := shells_ordered hy hx hjk
     have ha : x-(s+y) ≤ |s+y-x| := by simpa [neg_sub] using neg_le_abs (s+y-x)
     have hx0 := hx.1

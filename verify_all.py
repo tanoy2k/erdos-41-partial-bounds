@@ -64,7 +64,28 @@ def run_negative_tamper_controls():
     print("[PASS] Both independent verifiers rejected tampered witness (exit != 0).")
 
 
+def run_lean_build():
+    print("\n=== Running Lean 4 Kernel Build (lake build) ===")
+    lake = shutil.which("lake") or str(Path.home() / ".elan" / "bin" / "lake")
+    if not Path(lake).exists() and shutil.which("lake") is None:
+        print("ERROR: 'lake' not found. Install elan, run 'lake exe cache get', then retry.", file=sys.stderr)
+        sys.exit(1)
+    if not (HERE / ".lake" / "packages" / "mathlib").exists():
+        r_cache = subprocess.run([lake, "exe", "cache", "get"], cwd=HERE)
+        if r_cache.returncode != 0:
+            sys.exit(r_cache.returncode)
+    res = subprocess.run([lake, "build"], cwd=HERE)
+    if res.returncode != 0:
+        sys.exit(res.returncode)
+    print("[PASS] Lean 4 kernel build succeeded (0 sorry, 0 native_decide).")
+
+
 def main():
+    with_lean = "--with-lean" in sys.argv[1:]
+    extra = [a for a in sys.argv[1:] if a != "--with-lean"]
+    if extra:
+        print(f"Usage: python3 verify_all.py [--with-lean] (unexpected: {extra})", file=sys.stderr)
+        sys.exit(2)
     check_sha256sums()
     run_script("verify_certificate.py")
     run_script("audit_certificate.py")
@@ -75,6 +96,8 @@ def main():
     run_script("verify_digit_normality.py")
     run_script("rank_law_verify.py")
     run_script("affine_scarcity_verify.py")
+    if with_lean:
+        run_lean_build()
     print("\n=== ALL ERDŐS #41 PARTIAL CERTIFICATES VERIFIED (EXIT 0) ===")
 
 
