@@ -1,6 +1,6 @@
 {
-  "title": "Erdős Problem #41 (Lower Density of Infinite B3 Sequences): Verified Partial Upper Bound (< 22771/20000 = 1.13855), Dual Rational Certificates, and Lean 4 Kernels",
-  "description": "Zero-dependency pure Python 3 exact rational certificates and Lean 4 (Mathlib4, zero sorry) formalizations for canonical Erdős Problem #41 (multiset B3 sequences): (1) Unconditional upper bound liminf_{N->infty} |A cap [1,N]| / N^(1/3) <= (3/F)^(1/3) < 22771/20000 = 1.13855 (F = 20329/10000) via coupled random-anchor inverse-moment surplus, dual inner/outer harmonic deficit pooling, and asymmetric signed harmonic budget (lambda = 19/250) with exact-sign tail, verified by two independent zero-argument rational checkers; (2) Independent lightweight pooled-reverse fallback bound < 22955201/20000000 = 1.14776005; (3) Quantitative dyadic energy-plateau template deterioration, hereditary digit-bias Riesz exclusion, and harmonic rank-law regularity theorems.",
+  "title": "Erdős Problem #41 (Lower Density of Infinite B3 Sequences): Standalone Lean 4 Kernel-Verified Upper Bound (< 2269/2000 = 1.1345) and Dyadic Cubic Profile Exclusion",
+  "description": "Self-contained Lean 4 (v4.37.1, Mathlib v4.37.1, 375 modules, zero sorry, zero native_decide, standard axioms only) and zero-dependency Python 3 verification package for canonical Erdős Problem #41 (infinite multiset B3 sequences): (1) Complete end-to-end Lean 4 proof of liminf_{N->infty} |A cap [1,N]| / N^(1/3) < 2269/2000 = 1.1345 directly from FormalConjectures NtupleCondition A 3 and A.Infinite (zero unformalized analytic paper bridges, zero external published theorems), formalizing asymptotic cubic trial reduction, signed-sum injectivity, harmonic packing, discrete fourth-degree telescoping coupling, four-way capped reverse tangents, and common-marginal deficit pooling across 606 rank blocks x 44 strips; (2) Complete Lean 4 proof of no_density_cubic and profile_exclusion_local showing no infinite B3 sequence satisfies a_t / t^3 -> c even in natural density for any real constant c; (3) Line-by-line AUDIT_BRIDGE.md mapping table and dual independent Python rational verifiers with tamper-rejection controls.",
   "upload_type": "software",
   "license": "Apache-2.0",
   "creators": [
@@ -13,7 +13,9 @@
     "B3 sequences",
     "Sidon sets",
     "additive combinatorics",
-    "exact rational verification",
-    "Lean 4"
-  ]
+    "Lean 4",
+    "formal verification",
+    "exact rational verification"
+  ],
+  "version": "2.0.0"
 }

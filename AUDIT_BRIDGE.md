@@ -1,70 +1,89 @@
-# External-Referee Audit Bridge — Erdős Problem #41 (`5ufbkv` Addendum)
+# AUDIT_BRIDGE — Erdős Problem #41 (`liminf < 2269/2000 = 1.1345` & `no_density_cubic`)
 
-This document resolves the two audit checkpoints highlighted in public review [`5ufbkv`](https://erdosproblemaday.com/submission/5ufbkv):
-1. **1-to-1 Certificate-to-Inequality Chain Table**: maps every key in `global_witness.json` and every check in `verify_certificate.py` (and dual checker `audit_certificate.py`) to the exact inequality in `proofs/coupled_anchor_113855_proof.md` from the definition of $L := \liminf_{N\to\infty} |A \cap [1, N]| / N^{1/3}$ down to $F Q^3 > 3$.
-2. **Reproducible Lean 4 Kernel Build Specification**: exact toolchain (`leanprover/lean4:v4.37.1` + `Mathlib4` `v4.37.x`) and single-command cold replay instructions.
+## Scope & Verdict Classification (`PARTIAL`)
+
+- **Open Conjecture (`erdos_41`)**: Whether $\liminf_{N \to \infty} |A \cap [1, N]| / N^{1/3} = 0$ for every infinite $B_3$ set $A \subseteq \mathbb{N}$ remains **open**.
+- **Proved Here (100% Lean 4 Kernel-Verified, Zero Unformalized Bridges)**:
+  1. **Quantitative Upper Bound (`Erdos41Cert606.erdos_41_liminf_lt` / `Erdos41Audit.erdos_41_liminf_lt_2269_div_2000`)**:
+     For every infinite $A \subseteq \mathbb{N}$ satisfying `NtupleCondition A 3`,
+     $$\liminf_{N \to \infty} \frac{|A \cap [1, N]|}{N^{1/3}} < \frac{2269}{2000} = 1.1345.$$
+     *(Improves upon the previously published partial upper bound `< 22771/20000 = 1.13855`, while formalizing the entire analytic reduction — dilation, discrete Jensen tangents, signed-sum packing, and common-marginal deficit pooling across strips — directly inside Lean 4.)*
+  2. **Qualitative Profile Exclusion (`Erdos41Dyadic.no_density_cubic` / `Erdos41Audit.erdos_41_no_density_cubic`)**:
+     No strictly increasing $B_3$ sequence $a : \mathbb{N} \to \mathbb{N}$ satisfies $a_t / t^3 \to c$ even in natural density (`DensityCubic a c`) for any real constant $c \in \mathbb{R}$, with an explicit multiscale bad-rank lower bound (`profile_exclusion_local`).
+
+> **Role of Lean vs. Python**: Every mathematical theorem in `src/*.lean` (375 modules) depends **only** on Lean literals and Mathlib `v4.37.1` (`0 sorry`, `0 native_decide`, standard axioms `[propext, Classical.choice, Quot.sound]`). Neither `witness_606.json` nor `verify_all.py` is trusted as a premise by Lean; `verify_all.py` provides an independent dual-checker + literal-equivalence + tamper-rejection audit in ~15 seconds.
 
 ---
 
-## 1. End-to-End Analytic Reduction Chain (from $\liminf$ to Finite Rational Certificate)
+## 1. Constants & Integer Normalization Ledger (`P606`: 606 blocks × 44 strips)
 
-Let $A = \{0 < a_1 < a_2 < \cdots\} \subseteq \mathbb{N}$ satisfy the multiset $B_3$ condition (`NtupleCondition A 3`), and let $0 < c < L := \liminf_{N\to\infty} A(N)/N^{1/3}$, $C := c^{-3}$ (so $a_j \le C j^3$ eventually).
-- **Step A (Global Signed $(2,1)$-Injectivity & Asymmetric Harmonic Budget, §1 Eq. (1) + `lean/SignedBudget.lean`)**:
-  On $\{(i,j,k) : 1 \le i \le j,\, k \ge 1,\, k \notin \{i,j\}\}$, $(i,j,k) \mapsto s = a_i + a_j - a_k \in \mathbb{Z}$ is injective (`s = 0` at most once). Weighting by $P_\lambda(s) = 1/s$ ($s>0$), $\lambda/(-s)$ ($s<0$) with $\lambda = 19/250$ and averaging harmonically via $\mathbb{E}_M f = H_M^{-1}\sum_{j=1}^M f(j)/j$ over floored rank cells $(i,k) = (\lfloor t j\rfloor, \lfloor u j\rfloor)$ gives for every finite cutoff $S > 1$:
-  $$\int_{(0,1)^2 \cup \{0 < t < 1 < u < S\}} W_M(t,u)\,dt\,du \;\le\; \frac{C}{H_M}\bigl(H_{2a_M} + \lambda H_{a_{\lfloor SM\rfloor}}\bigr) \;\le\; 3 C (1 + \lambda) + o_S(1).$$
-- **Step B (Small-Trial Split & Eventual Lower Support, §1.1 & §2 Eq. (2))**:
-  If $c < c_0 := 113/100$, arithmetic $F c_0^3 < 3$ gives $3c^{-3} > F$ directly. For $c \ge c_0$, finite packing $j^2(j-1)/2 \le 3a_j + 1$ gives eventual $X_j := a_j/(C j^3) \in [m, 1]$ with $m := 6/25 < c_0^3/6$. By §2 Eq. (2), $\sup_{s \in [\alpha,\beta]} |\mathbb{E}_M f(X_{\lfloor sj\rfloor}) - \mathbb{E}_M f(X_j)| = O(H_M^{-1})$, yielding a common weak limit $\mu$ on $[m, 1]$ along a subsequence with mean $q = 1 - d \in [m, 1]$ and reciprocal Jensen surplus $R := \int x^{-1} d\mu - q^{-1} \ge 0$.
-- **Step C (Finite-$M$ Fubini Coupled Random-Anchor Ordinary Surplus, §3 Eqs. (3)–(4))**:
-  At finite $M$, $\Delta_{s,M} := \mathbb{E}_M[X_{\lfloor sj\rfloor}/X_j^2 - 1/X_j]$ satisfies $-O(H_M^{-1}) \le \Delta_{s,M} \le (1 + m^{-1/2})^2 R_M + O(H_M^{-1/2}) \le 10 R_M + O(H_M^{-1/2})$ (`H = 10`). Mixing fraction $\chi(t,u) \in [0,1]$ of the random-anchor tangent at $X_j(1 \pm a)$ with $1 - \chi(t,u)$ of the paired deterministic tangent at $q_M(1 \pm a)$ ($a = t^3 - u^3$) and applying **finite-$M$ Fubini** over the $1024 \times 1024$ off-diagonal compact mesh $[8/1024, 1016/1024]^2$ plus disjoint pointwise corner refinements yields:
-  $$\liminf_{M\to\infty} \int_{(0,1)^2} W_M\,dt\,du \;\ge\; \frac{B}{1 - d} + K R.$$
-- **Step D (Dual Inner/Outer Reverse Deficit Pooling & Exact-Sign Tail, §4)**:
-  On $\{0 < t < 1 < u \le 3\}$, inner fibers ($1 + t^3 > u^3$, pooled over $u$ at fixed $t$ against $y_j = 1 - (X_j + t^3 Z_j(t))/(1+t^3)$) and outer fibers ($u^3 > 1 + t^3$, pooled over $t$ at fixed $u$ against $y_j = 1 - Z_j(u)$ with deterministic clip $-x \le t^3$) bound wrong-sign charges across the $441$-box partition of $y \in [0, 1]$ by $\widehat{m}_f y_j + k_f y_j^2/(1 - y_j)$, spending total rate $k_* = \sum f k_f \le K$ against the coupled surplus $K R$ via convexity of $\phi(z) = (1-z)^2/z$ ($\mathbb{E}_\mu \phi(X) = d^2/(1-d) + R$). On $u \ge V = 3$, $m u^3 - (1+t^3) \ge 112/25 > 0$ fixes strict negative sign everywhere, so reciprocal Jensen + order-$J=4$ geometric series truncation gives $T/(1-d)$ at zero surplus cost.
-- **Step E (Normalized Convex Envelope & Zero-Slope Dual Tangent Certificate, §5)**:
-  Combining Steps A–D, discarding $(K - k_*) R \ge 0$, and dividing by $1 + \lambda = 269/250$ gives for every active allocation $i \in \{200, 201\}$:
-  $$3 C \;\ge\; G_i(d) \;=\; \frac{P_i}{1 - d} + A_i + D_i d, \qquad (P_i, A_i, D_i) = \frac{(B + T - k_{*,i},\, \alpha_i + k_{*,i},\, \beta_i + k_{*,i})}{1 + \lambda}.$$
-  Taking exact affine tangents to convex $G_{201}$ (slope $s_1 < 0$) and $G_{200}$ (slope $s_2 > 0$) at $d_0 = 6317/100000$ and forming their unique zero-slope convex combination certifies $\inf_{d \in [0,1)} \max(G_{201}(d), G_{200}(d)) \ge F = 20329/10000$, whence $L \le (3/F)^{1/3} < Q = 22771/20000 = 1.13855$.
+| Quantity | Integer Scale | Instantiated Value | Lean Module / Positivity Discharge |
+|---|---|---|---|
+| Rank unit `T`, total ranks `d` | `d = N · T`, `N = 10^7` | `T = 10^13`, `d = 10^20` | `src/Erdos41StripDefs.lean` literals |
+| Cap & strip coordinates `X, x, y, lo, hi` | `KX` | `10^8` | `src/Erdos41StripDefs.lean` |
+| Forward/reverse tables `A, φ`, target `tn` | `KS` | `10^6`, `tn = 2424348` | `src/Erdos41StripDefs.lean`, `src/Erdos41Cert606.lean` |
+| Block masses `ml, mh` | `T / 10^6` | `10^7` | `src/Erdos41StripCheck.lean` (`ms_bd`) |
+| Common marginal price `g` (integer) | real price `= g / 5` | `g · 10^13 / (50 · 10^12)` | `src/Erdos41StripSound.lean` (`gb`, `gb_nonneg`) |
+| Coupling parameters `λ, u, H, δ` | exact rationals | `λ = 9/50`, `u = 640869/10^6`, `H = 1000`, `δ = 10^-5` | `norm_num` in `src/Erdos41ChunkedRows.lean` |
+| Certified pooled lower bound `F` & bound `Q` | exact rationals | `F = 1212169/590000`, `Q = 2269/2000 = 1.1345` | `src/Erdos41Cert606.lean` (`erdos_41_liminf_lt`) |
 
 ---
 
 ## 2. Line-by-Line Certificate-to-Inequality Mapping Table
 
-| Certificate Field / Verifier Function & Lines (`verify_certificate.py`) | Exact Mathematical Inequality / Identity Certified | Proof Step & Independent Cross-Check |
-|---|---|---|
-| `global_witness.json:"F"=[20329,10000]`, `"Q"=[22771,20000]`, `TRIAL_FLOOR=113/100` (`verify`: L380–383) | $c_0 < Q$, $F c_0^3 < 3$ (`slack = 667346887/10^10 > 0`), and $F Q^3 > 3$ (`slack = 28231745403619/(8·10^16) > 0`), proving $(3/F)^{1/3} < 22771/20000 = 1.13855$ and handling small trials $c < 113/100$. | §1.1 & §5; dual-checked in `audit_certificate.py`; tamper test inflates `F` to `51/25` and confirms rejection. |
-| `SUPPORT_FLOOR=6/25`, `H=10` (`enclosure`: L157–160) | $c_0^3 / 6 > m = 6/25$ (eventual lower support $X_j \in [6/25, 1]$) and $m(H - 1 - 1/m)^2 > 4 \iff (1 + m^{-1/2})^2 < 10 = H$, certifying $\Delta_{s,M} \le 10 R_M + o(1)$. | §1.1 & §3 Eq. (3) finite-$M$ Cauchy–Schwarz coupling constant. |
-| `global_witness.json:"ordinary_n"=2048` (`ordinary`: L32–55, L334) | Two-chart polynomial Jensen lower sum on $2048 \times 2048$ mesh with $D_1, D_2 \ge 1$ and $10^{-18}$ floor: $B = \frac{1736736319723816557}{10^{18}} \le B_* = \int_{(0,1)^2} \frac{dt\,du}{1 + t^3 - u^3}$. | §3 Eq. (4) & "Two-chart polynomial Jensen lower sum for $B_*$". |
-| `baseline(512)` (`verify_certificate.py`: L78–89, L165) | Paired deterministic-anchor Jensen lower sum in $(t, r=u/t)$ ($2t\,dt\,dr$) on $512 \times 512$ mesh: $K_{\text{base}} = \frac{660133301257401905}{10^{18}} \le 2\int_{0<u<t<1} p(t^3 - u^3)\,dt\,du$. | §3 item 1 ("Paired deterministic anchor"). |
-| `pooled(1024, 8, 1016)` & `endpoints` (`verify_certificate.py`: L92–132, L166) | Finite-$M$ Fubini $1024$-bin mask ledger on $[8/1024, 1016/1024]^2$ ($i \ge k+2$, $\chi \in 10^{-12}\mathbb{Z} \cap [0,1]$), flooring $h(a_{\min}), w(a_{\min})$ and ceiling $w(a_{\max}), 10((k+1)/1024)^3 \max(0,-\text{net}[k])$: $K_{\text{pool}} = \frac{380324455820492569}{10^{18}}$. | §3 item 2 & finite-$M$ Fubini mask integral $\int \chi h + 10\int \min(0, b(s))\,ds$. |
-| `outside(512, 4, 508, 6)` & `pointwise_box` (`verify_certificate.py`: L135–155, L167–175) | Disjoint off-mask pointwise gain $2\max(0, h(a_{\min}) - 10 u_{\max}^3 w(a_{\max}))$ outside $[4/512, 508/512]^2$ plus $6$ octadic corner refinements, yielding total ordinary surplus $K = K_{\text{base}} + K_{\text{pool}} + K_{\text{out}} = \frac{1071916721725964707}{10^{18}} \le K_*$. | §3 Eq. (4) & "Surplus lower enclosure $K \le K_*$". |
-| `global_witness.json:"weights"=[19,250]`, `"edges"`, `"tail_J"=4` (`setup`: L287–301) | Validates $\lambda = 19/250 \in (0,1]$, partition monotonicity, cutoff $V = 3$, strict negative tail sign $m V^3 = 162/25 > 2 \ge 1 + t^3$, and exact order-$4$ geometric reciprocal Jensen lower bound $T = \frac{262196280427}{60935025060000}$. | §1 Eq. (1) (`lean/SignedBudget.lean`) & §4 ("Sign-Fixed Reciprocal Tail $u \ge V=3$"). |
-| `global_witness.json:"ys"`, `"families"`, `"rden"=10^7` (`Region.row` & `Region.menu`: L188–285) | For every selected inner/outer cell, enforces strict sign geometry $b_{\max} < a_{\min}$, $r > 0$, zero charge on first deficit box `[0, y_1]` (`sums[0] == 0`), upper-rounded $441$-box wrong-sign penalty $\widehat{m}_f y + k_f y^2/(1-y)$ at $10^{-14}$, and floored fiber affine gains $(\alpha, \beta)$. | §4 ("Dual Inner/Outer Reverse Deficit Pooling" & convexity of $\phi(z) = (1-z)^2/z$). |
-| `global_witness.json:"allocations"`, `"rate_den"=10^6` (`allocation` & `line`: L303–327) | For allocations `201` (menus `4,0`) and `200` (menus `7,0`), verifies $0 \le k_* = \sum f k_f \le K$ (one coupled surplus $K R$ pays both inner + outer pooling!), $B > k_*$, and constructs $G_i(d) = \frac{B + T - k_{*,i}}{1+\lambda}\frac{1}{1-d} + \frac{\alpha_i + k_{*,i}}{1+\lambda} + \frac{\beta_i + k_{*,i}}{1+\lambda} d$. | §5 ("Global Dual Tangent Certificate"). |
-| `global_witness.json:"tangents"` at $x = 6317/100000$ (`tangent`, `dual`, `verify`: L355–407) | Computes exact rational tangents $A_i + D_i d \le G_i(d)$ at $d_0 = 6317/100000$, verifies $D_{201} < 0 < D_{200}$, forms unique zero-slope convex weight $w = D_{200}/(D_{200} - D_{201}) \in (0,1)$, and certifies $w A_{201} + (1-w) A_{200} \ge F = 20329/10000$. | §5 final global lower bound $\inf_{d \in [0,1)} \max_i G_i(d) \ge F \implies L \le (3/F)^{1/3} < 1.13855$. |
-| `pooled_reverse_witness.json` (`pooled_reverse_verify.py` & `pooled_reverse_audit.py`) | Self-contained 7-witness one-sided fallback envelope certifying $L < 22955201/20000000 = 1.14776005$ without ordinary-square random-anchor coupling. | `proofs/pooled_reverse_114776_proof.md` (independent compact fallback). |
+*(Directly addresses the mapping table requested in public review `5ufbkv`, tracing every field of `witness_606.json`, every check in `verify_all.py`, and its exact Lean 4 proof counterpart.)*
+
+### 2A. Witness Fields (`witness_606.json`)
+
+| ID | Certificate Field | Mathematical Meaning | Lean 4 Counterpart |
+|---|---|---|---|
+| W1 | `lam = [9, 50]`, `un = 640869` | Reverse/forward weight $\lambda = 9/50$ and cap parameter $u = 640869/10^6$ | `Erdos41StripDefs` (`vv, s1, s2, hn`), `Erdos41ChunkedRows` |
+| W2 | `B[p][0]` (`w`) | Width of rank block $p \in \{0,\dots,605\}$ covering $[E_p, E_{p+1})$ of size $w_p \cdot 10^{13}$ | `Erdos41StripCheck` (`cu, E, wd_eq`), `Erdos41StripCert.sum_blocks` |
+| W3 | `B[p][1]` (`X`) | Cube upper envelope $(\pi_d(r) + \delta)^3 \le X_p / 10^8$ for all $r$ in block $p$ | `Erdos41StripCheck.chk_get`, `Erdos41StripSound.good_row` |
+| W4 | `B[p][2]` (`g`) | Common rank marginal price vector shared across all 44 strips (enables deficit pooling) | `Erdos41StripSound` (`gb, gp`), `Erdos41Strip.strip_ceiling_ge` |
+| W5 | `B[p][3..4]` (`ml, mh`) | Two-sided bounds on discrete fourth-degree telescoping block mass $\sum_{r \in \text{block } p} \alpha_d(r)$ | `Erdos41StripCheck` (`ms_eq, ms_bd`), `Erdos41Strip.cg_eq` |
+| W6 | `strips[j][1..2]` (`lo, hi`) | Top-element strip $f_k = c a_k / k^3 \in [\text{lo}_j, \text{hi}_j] / 10^8$ partitioning $[0, 1]$ | `Erdos41ChunkedRows` (`Rows`, `Rows.join`) |
+| W7 | `strips[j][0, 3]` (`y, x`) | Compact dual-potential generators defining $A_{pq}$ and $\varphi_{pq}$ via deterministic integer formulas | `Erdos41StripDefs` (`av, vv`), `Erdos41ChunkCheck` (`mkCols, mkRows`) |
+| W8 | `tn = 2424348` | Certified scaled row value $tn / 10^6 = 2.424348 \ge F(1+\lambda) + 10^{-5}$ | `Erdos41StripDefs.chkF`, `Erdos41StripSound.good_row` |
+| W9 | `F = [1212169, 590000]`, `Q = [2269, 2000]` | Pooled constant $F \approx 2.0545237$ and strict upper bound $Q = 1.1345$ with $F Q^3 > 3$ | `Erdos41ChunkedRows.liminf_lt_of_rows`, `Erdos41Cert606.erdos_41_liminf_lt` |
+
+### 2B. Verifier Checks (`verify_all.py`) & Row-Chunked Kernel Certificates (`K0–K6`, `C0–C17`, `R1–R4`)
+
+| ID | `verify_all.py` Check / Generated Literal | Certified Mathematical Inequality & Lemma Step | Lean 4 Discharge (`src/*.lean`) |
+|---|---|---|---|
+| C0 | `V0` natural typing & positivity | All witness coordinates are in $\mathbb{N}$ with $LD, UN > 0$ | Structural typing (`Blk`, `List Nat`) |
+| C1 | `V1` reverse tangent cap parameter | $\lambda(1 + 2u) \le u^2$ ($50 \cdot 640869^2 - 9 \cdot 10^6(10^6 + 2 \cdot 640869) = 11758050 \ge 0$) | `Erdos41Reverse.rev_tangent`, `Erdos41StripRow.pen_row3` (`norm_num`) |
+| C2 | `V2` block cube envelope | $(\pi_d(r) + \delta)^3 \le X_p / 10^8$ on block $p$ | `Erdos41StripDefs.chkB`, `Erdos41StripCheck.chk_get` |
+| C3 | `V2` discrete telescoping mass | $ml_p \cdot 10^7 \le \sum_{r \in \text{block } p} \alpha_d(r) \le mh_p \cdot 10^7$ via $Q_4(k) = k(k+1)(k+2)(k+3)$ | `Erdos41D4`, `Erdos41StripCheck` (`ms_eq, ms_bd`) |
+| C4 | `V2` marginal boundedness | $|g_r| \le 10^{50}$ ($g_p \le 10^{40}$) | `Erdos41StripSound.gb_le` |
+| C5 | `V2` exact rank partition | Blocks partition $\{0, \dots, d-1\}$ without gap or overlap ($\sum w_p = 10^7$) | `Erdos41StripCheck` (`chk_end, E_end`), `Erdos41Cert606Base.hB` |
+| C6 | `V3` strip interval coverage | $\text{lo}_0 = 0$, $\text{hi}_j = \text{lo}_{j+1}$, $\text{hi}_{43} = 10^8$ covering all $f \in (0, 1]$ | `Erdos41Cert606` (`r0 .. r43` via `Rows.join`) |
+| C8 | `C8` forward tangent bound | $0 \le A_{pq} = \lfloor 10^{14} / \max(y + x_p - x_q, 200000)\rfloor / 10^6 \le 500$ | `Erdos41StripDefs.av`, `Erdos41StripCheck.av_le` |
+| C9 | `C9` four-way reverse `Adm` cap | $0 \le \varphi_{pq} \le H$ and $\varphi_{pq} \cdot u \cdot \min(X_p, X_q, (X_p + X_q - f)_+, f) \le 1$ on strip $j$ | `Erdos41StripDefs.vv`, `Erdos41StripCheck` (`vv_le, vv_cap, vv_symm`) |
+| K1–K2 | `Erdos41Cert606S<j>D` & `S<j>C<c>` | Precomputed column (`mkCols`) and 101-row slice (`mkRows`) lists equal witness formulas | `cc_j`, `rc_{j,c}` by kernel `rfl` / `decide` |
+| K3–K4 | Packed 101-row chunk evaluation | Bit-packed row evaluation unpacks partial sums $(S_{1,c}, S_{2,c}, S_{4,c})$ without carry ($\sum w_p \le 10^7$) | `Erdos41ChunkSound` (`cell_eq, unpack, row_eq, chunk_sound, seg_of_chunk`) |
+| K5–K6 | 6-chunk strip assembly (`0..606`) | Joining 6 slices of 101 rows yields full strip sums $(S_1, S_2, S_4)$ and `st_j : chkS tn y lo hi B x_j = true` | `Erdos41ChunkCheck.Seg.join`, `Erdos41ChunkSound.chkS_of_seg` |
+| C10–C13 | `S1, S2, S3, S4` accounting | Linear gain $2\sum A + \lambda\sum\varphi$ (`S1`), quadratic tangent cost (`S2`), common-price credit (`S3`), mismatch hinge (`S4`) | `Erdos41StripCert` (`val_ge, Gw_ge`), `Erdos41StripSound.good_row` |
+| C14 | `V4` affine strip endpoint check | Affine linearity of strip lower bound in $f \in [\text{lo}_j, \text{hi}_j]/10^8$ certified at both endpoints (min residual `4.322e35 >= 0` across 88 endpoints) | `Erdos41StripDefs.chkF`, `Erdos41StripSound.good_row` |
+| C15–C16 | `V5 / V5b` diagonal & `Pn` slack | Diagonal + $\lambda P_n \le 10^{-5}$ and $F(1+\lambda) + 10^{-5} \le tn / 10^6$ (exact equality at $F = 1212169/590000$) | `Erdos41StripSound.good_row`, `Erdos41ChunkedRows` |
+| R1–R4 / C17 | `V6` final strict threshold | $3540000 \cdot 2000^3 + 10 \cdot 2269^3 < 2424348 \cdot 2269^3$ (margin `222,199,530,842`), giving $F Q^3 - 3 = \frac{111099765421}{4720000000000000} > 0 \implies \liminf \le (3/F)^{1/3} < \frac{2269}{2000}$ | `Erdos41ChunkedRows.liminf_lt_of_rows`, `Erdos41Strip.strip_liminf`, `Erdos41Cert606.erdos_41_liminf_lt` |
 
 ---
 
-## 3. External Theorems Ledger
+## 3. Formalized Analytic Chain Inside `src/` (Zero Paper Gap)
 
-**Zero external theorems used — 100% elementary / exact rational / Lean 4.**
-- Prior bounds by **Green (2001)** ($(7/2)^{1/3} \approx 1.518294$, benchmark-only prior literature), **Parobek (2026)** ($1.199856$, benchmark-only prior record), and **Voskresenskii (2026)** ($53/46 \approx 1.152174$, benchmark-only prior record) are cited solely for historical comparison and are **not used in the proof**.
+Every analytic step that previously required human paper inspection is formally proved inside `src/`:
+1. **Asymptotic trial reduction** (`src/Erdos41ZeroBridge.lean`): `eventual_cubic` and `liminf_le_of_trials` connect $\liminf_{N\to\infty} |A \cap [1,N]| / N^{1/3}$ directly to eventual rank growth $a_j \ge c^{-3} j^3$.
+2. **$B_3$ signed-sum injectivity & harmonic packing** (`src/Erdos41ZeroBridge.lean`, `src/Erdos41Reverse.lean`): `NtupleCondition A 3` implies injectivity of forward $(2,1)$ and reverse signed sums (`sv_injOn`, `rv_injOn`, `fpos_injOn`, `zero_card`), yielding the discrete harmonic sum ceiling (`packing_rev`).
+3. **Discrete Jensen / reciprocal tangent minorants** (`src/Erdos41StripRow.lean`, `src/Erdos41Strip.lean`): `fwd_row_gen` (forward rational tangent) and `pen_row3` (four-way capped reverse tangent under $\lambda(1+2u) \le u^2$) combine into `row_total`.
+4. **Discrete Fubini / fourth-degree telescoping coupling & common-marginal deficit pooling** (`src/Erdos41D4.lean`, `src/Erdos41StripBase.lean`, `src/Erdos41Strip.lean`): exact discrete telescoping weights $w_j = \frac{1}{j(j+1)(j+2)(j+3)}$ (`common_marginal_loc`, `U_cube_le`) pool deficits across all 44 top-element strips using a single shared marginal vector $g$, establishing `strip_ceiling_ge` ($F \le 3C$) and `strip_liminf` ($\liminf \le (3/F)^{1/3}$).
 
 ---
 
-## 4. Reproducible Lean 4 Build Specification (`lean/*.lean`)
+## 4. External Theorems Ledger
 
-- **Pinned Toolchain (`lean-toolchain`)**: `leanprover/lean4:v4.37.1`
-- **Lake Configuration (`lakefile.toml` + `lake-manifest.json`)**:
-  - `mathlib`: `leanprover-community/mathlib4` @ `v4.37.1` (`rev = 58f6e1abecd1dd1ec62c854c5c1d0aa266502bcf`)
-  - Lean options: `pp.unicode.fun = true` (zero custom compiler flags, `0 sorry`, `0 native_decide`, standard axioms `propext`, `Classical.choice`, `Quot.sound` only)
-  - Library target: `Erdos41Lean` (`srcDir = "lean"`, `roots = ["SignedBudget", "DiscreteEnergyPlateau", "CantorGeometry"]`)
-- **Simple Execution (from the repository root, with [`elan`](https://github.com/leanprover/elan) installed)**:
-  ```bash
-  lake exe cache get
-  lake build
-  ```
-  *(Or run Python + Lean together in one command: `python3 verify_all.py --with-lean`, or check individual files via `lake env lean lean/SignedBudget.lean`.)*
-- **What each Lean 4 file certifies**:
-  1. `lean/SignedBudget.lean`: finite asymmetric signed harmonic packing (`signed_harmonic_packing`: $\sum_{a \in s} P_\lambda(f(a)) \le H_p + \lambda H_n$ under injective signed map $f$), underlying Step A Eq. (1).
-  2. `lean/DiscreteEnergyPlateau.lean`: finite dyadic $L^2$ plateau correlation and integer cell-overlap lemmas (`finite_plateau_correlation`, `cell_overlap_output`) for Result 3 (`proofs/template_exclusion.md`).
-  3. `lean/CantorGeometry.lean`: eight dyadic shell separation and nonresonance lemmas for the continuum Cantor packing barrier (`proofs/gap_condensation.md`).
+| Paper (Authors, Year, ID) | Exact Numbered Statement | Required Parameter Range | Our Instantiated Parameters |
+|---|---|---|---|
+| *None* | **Zero external theorems used — 100% elementary / Lean 4 (`v4.37.1`) with Mathlib (`v4.37.1`)** | N/A | N/A |
+
+All theorem dependencies reduce strictly to Lean's three standard foundational axioms (`propext`, `Classical.choice`, `Quot.sound`), verified via `#print axioms` in `src/AxiomAudit.lean`.
